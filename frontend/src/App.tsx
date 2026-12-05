@@ -1,21 +1,33 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import OTPVerificationPage from './pages/auth/OTPVerificationPage';
-import AdminDashboard from './pages/dashboard/AdminDashboard';
-import AnalyticsDashboard from './pages/dashboard/AnalyticsDashboard';
-import ClientDashboard from './pages/dashboard/ClientDashboard';
-import PEDashboard from './pages/dashboard/PEDashboard';
-import EngineerDashboard from './pages/dashboard/EngineerDashboard';
-import QCDashboard from './pages/dashboard/QCDashboard';
-import ProjectWorkspace from './pages/dashboard/ProjectWorkspace';
-import WorkOrderDetailPage from './pages/dashboard/WorkOrderDetailPage';
-import EngineerWorkOrderDetail from './pages/dashboard/EngineerWorkOrderDetail';
-import EmployeeDashboard from './pages/dashboard/EmployeeDashboard';
-import QuadeAiPetChatbot from './components/QuadeAiPetChatbot';
 import { tokenManager } from './lib/api';
+
+const AdminDashboard = lazy(() => import('./pages/dashboard/AdminDashboard'));
+const AnalyticsDashboard = lazy(() => import('./pages/dashboard/AnalyticsDashboard'));
+const ClientDashboard = lazy(() => import('./pages/dashboard/ClientDashboard'));
+const PEDashboard = lazy(() => import('./pages/dashboard/PEDashboard'));
+const EngineerDashboard = lazy(() => import('./pages/dashboard/EngineerDashboard'));
+const QCDashboard = lazy(() => import('./pages/dashboard/QCDashboard'));
+const ProjectWorkspace = lazy(() => import('./pages/dashboard/ProjectWorkspace'));
+const WorkOrderDetailPage = lazy(() => import('./pages/dashboard/WorkOrderDetailPage'));
+const EngineerWorkOrderDetail = lazy(() => import('./pages/dashboard/EngineerWorkOrderDetail'));
+const EmployeeDashboard = lazy(() => import('./pages/dashboard/EmployeeDashboard'));
+const QuadeAiPetChatbot = lazy(() => import('./components/QuadeAiPetChatbot'));
+
+function PageLoader() {
+  return (
+    <div className="min-h-screen bg-[#101116] text-slate-300 flex items-center justify-center">
+      <div className="flex items-center gap-2.5 text-xs font-medium">
+        <span className="w-2 h-2 rounded-full bg-indigo-500 animate-ping" />
+        <span>Loading workspace...</span>
+      </div>
+    </div>
+  );
+}
 
 export function resolveHomeRouteForRole(rawRole?: string | null): string {
   const role = (rawRole || '').trim().toLowerCase();
@@ -55,7 +67,7 @@ function DashboardRedirect() {
 
 export default function App() {
   return (
-    <>
+    <Suspense fallback={<PageLoader />}>
       <Routes>
       {/* Public Landing & Marketing */}
       <Route path="/" element={<LandingPage />} />
@@ -229,6 +241,6 @@ export default function App() {
         <Route path="*" element={<Navigate to="/auth/login" replace />} />
       </Routes>
       <QuadeAiPetChatbot />
-    </>
+    </Suspense>
   );
 }

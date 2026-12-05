@@ -3,6 +3,24 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          const normalized = id.replace(/\\/g, '/');
+          if (normalized.includes('node_modules')) {
+            if (normalized.includes('/react/') || normalized.includes('/react-dom/') || normalized.includes('/scheduler/')) return 'vendor-react';
+            if (normalized.includes('/react-router-dom/') || normalized.includes('/react-router/')) return 'vendor-router';
+            if (normalized.includes('/recharts/') || normalized.includes('/d3-') || normalized.includes('/victory-vendor/')) return 'vendor-charts';
+            if (normalized.includes('/framer-motion/')) return 'vendor-motion';
+            if (normalized.includes('/lucide-react/')) return 'vendor-icons';
+            if (normalized.includes('@tanstack')) return 'vendor-query';
+            return 'vendor-common';
+          }
+        },
+      },
+    },
+  },
   server: {
     port: 3000,
     open: false,
