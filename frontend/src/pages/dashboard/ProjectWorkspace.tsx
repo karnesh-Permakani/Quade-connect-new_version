@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -57,7 +57,7 @@ import {
 } from '../../lib/api';
 import { resolveHomeRouteForRole } from '../../App';
 import CanvasPdfViewer from '../../components/CanvasPdfViewer';
-import ImportExcelModal from '../../components/ImportExcelModal';
+const ImportExcelModal = lazy(() => import('../../components/ImportExcelModal'));
 
 type WorkspaceTabKey = 'details' | 'work-orders' | 'shop-drawings' | 'files' | 'notes';
 

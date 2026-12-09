@@ -683,6 +683,16 @@ def is_technical_query(question: str) -> bool:
 def _resolve_llm_candidates() -> List[Tuple[str, str, str, str]]:
     """Build ordered list of configured LLM providers for automatic failover (Groq/vLLM -> OpenAI -> Ollama)."""
     candidates: List[Tuple[str, str, str, str]] = []
+    neon_ai_base = os.getenv("NEON_AI_GATEWAY_BASE_URL", "").strip()
+    neon_ai_token = os.getenv("NEON_AI_GATEWAY_TOKEN", "").strip()
+    if neon_ai_base and neon_ai_token:
+        neon_endpoint = (
+            neon_ai_base
+            if neon_ai_base.endswith("/chat/completions")
+            else f"{neon_ai_base.rstrip('/')}/chat/completions"
+        )
+        candidates.append((neon_endpoint, neon_ai_token, primary_model, "neon_ai_gateway"))
+
     vllm_raw = os.getenv("VLLM_BASE_URL", "").strip()
     ollama_raw = os.getenv("OLLAMA_BASE_URL", "").strip()
     openai_key = os.getenv("OPENAI_API_KEY", "").strip()

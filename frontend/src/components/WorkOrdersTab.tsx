@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Plus,
@@ -17,8 +17,9 @@ import {
   adminUsersAPI,
   type WorkOrderRecord,
 } from '../lib/api';
-import CreateWorkOrderModal, { type MemberOption } from './CreateWorkOrderModal';
-import ImportExcelModal from './ImportExcelModal';
+import type { MemberOption } from './CreateWorkOrderModal';
+const CreateWorkOrderModal = lazy(() => import('./CreateWorkOrderModal'));
+const ImportExcelModal = lazy(() => import('./ImportExcelModal'));
 
 interface WorkOrdersTabProps {
   projectId: string;

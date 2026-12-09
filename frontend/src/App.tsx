@@ -1,11 +1,11 @@
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import LandingPage from './pages/LandingPage';
-import LoginPage from './pages/auth/LoginPage';
-import RegisterPage from './pages/auth/RegisterPage';
-import OTPVerificationPage from './pages/auth/OTPVerificationPage';
 import { tokenManager } from './lib/api';
 
+const LandingPage = lazy(() => import('./pages/LandingPage'));
+const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
+const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
+const OTPVerificationPage = lazy(() => import('./pages/auth/OTPVerificationPage'));
 const AdminDashboard = lazy(() => import('./pages/dashboard/AdminDashboard'));
 const AnalyticsDashboard = lazy(() => import('./pages/dashboard/AnalyticsDashboard'));
 const ClientDashboard = lazy(() => import('./pages/dashboard/ClientDashboard'));
@@ -240,7 +240,9 @@ export default function App() {
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/auth/login" replace />} />
       </Routes>
-      <QuadeAiPetChatbot />
+      <Suspense fallback={null}>
+        <QuadeAiPetChatbot />
+      </Suspense>
     </Suspense>
   );
 }

@@ -5,16 +5,20 @@ from pydantic import BaseModel
 
 
 def _load_dotenv() -> None:
-    """Minimal .env loader (no extra dependency). Real environment variables win."""
-    env_file = Path(__file__).resolve().parents[2] / ".env"
-    if not env_file.exists():
-        return
-    for raw in env_file.read_text(encoding="utf-8").splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#") or "=" not in line:
+    """Minimal .env loader (no extra dependency). Real environment variables win.
+    Loads project-root `.env.local` (Neon CLI deploy output) and `backend/.env`.
+    """
+    backend_dir = Path(__file__).resolve().parents[2]
+    project_root = backend_dir.parent
+    for env_file in (project_root / ".env.local", backend_dir / ".env"):
+        if not env_file.exists():
             continue
-        key, _, value = line.partition("=")
-        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+        for raw in env_file.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, _, value = line.partition("=")
+            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
 
 _load_dotenv()
@@ -77,16 +81,28 @@ class Settings(BaseModel):
     GOOGLE_CLIENT_ID: str = os.getenv("GOOGLE_CLIENT_ID", "")
     GOOGLE_CLIENT_SECRET: str = os.getenv("GOOGLE_CLIENT_SECRET", "")
 
-    # Object storage (S3 primary; MinIO locally via S3_ENDPOINT_URL)
+    # Object storage (S3 primary; Neon Object Storage via AWS_ENDPOINT_URL_S3; MinIO locally via S3_ENDPOINT_URL)
     STORAGE_PROVIDER: str = os.getenv("STORAGE_PROVIDER", "s3")
-    S3_ENDPOINT_URL: str = os.getenv("S3_ENDPOINT_URL", "")
-    S3_BUCKET: str = os.getenv("S3_BUCKET", "quade-dev-files")
+    S3_ENDPOINT_URL: str = os.getenv("S3_ENDPOINT_URL") or os.getenv("AWS_ENDPOINT_URL_S3", "")
+    S3_BUCKET: str = os.getenv("S3_BUCKET") or ("uploads" if os.getenv("AWS_ENDPOINT_URL_S3") else "quade-dev-files")
     S3_REGION: str = os.getenv("S3_REGION") or os.getenv("AWS_REGION", "ap-south-1")
     S3_ACCESS_KEY: str = os.getenv("S3_ACCESS_KEY") or os.getenv("AWS_ACCESS_KEY_ID", "")
     S3_SECRET_KEY: str = os.getenv("S3_SECRET_KEY") or os.getenv("AWS_SECRET_ACCESS_KEY", "")
     UPLOAD_MAX_BYTES: int = int(os.getenv("UPLOAD_MAX_BYTES", str(2 * 1024 ** 3)))
     PRESIGN_VIEW_SECONDS: int = int(os.getenv("PRESIGN_VIEW_SECONDS", "300"))
     PRESIGN_UPLOAD_SECONDS: int = int(os.getenv("PRESIGN_UPLOAD_SECONDS", "900"))
+
+    # Neon Platform Services (populated by `neon deploy` into `.env.local`)
+    DATABASE_URL_UNPOOLED: str = os.getenv("DATABASE_URL_UNPOOLED", "")
+    NEON_BRANCH: str = os.getenv("NEON_BRANCH", "")
+    NEON_BRANCH_ID: str = os.getenv("NEON_BRANCH_ID", "")
+    NEON_AUTH_BASE_URL: str = os.getenv("NEON_AUTH_BASE_URL", "")
+    NEON_AUTH_JWKS_URL: str = os.getenv("NEON_AUTH_JWKS_URL", "")
+    NEON_AI_GATEWAY_BASE_URL: str = os.getenv("NEON_AI_GATEWAY_BASE_URL", "")
+    NEON_AI_GATEWAY_TOKEN: str = os.getenv("NEON_AI_GATEWAY_TOKEN", "")
+    NEON_REALTIME_URL: str = os.getenv("NEON_REALTIME_URL", "")
+    NEON_REALTIME_SECRET: str = os.getenv("NEON_REALTIME_SECRET", "")
+    NEON_FUNCTION_HOST_SUFFIX: str = os.getenv("NEON_FUNCTION_HOST_SUFFIX", "")
 
     # Token encryption (Fernet base64 key; falls back to SHA-256(SECRET_KEY) in dev)
     TOKEN_ENCRYPTION_KEY: str = os.getenv("TOKEN_ENCRYPTION_KEY", "")

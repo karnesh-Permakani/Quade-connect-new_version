@@ -2,7 +2,7 @@ import os
 import socket
 from pathlib import Path
 from typing import Optional
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -27,14 +27,32 @@ def _tcp_reachable(host: str, port: int, timeout: float = 0.2) -> bool:
 
 def _to_sync_url(url: str) -> str:
     if url.startswith("postgresql+asyncpg://"):
-        return url.replace("postgresql+asyncpg://", "postgresql://", 1)
-    return url
-
-
-def _to_async_url(url: str) -> str:
+        return url.replace("postgresql+asyncpg://", "postgresql+psycopg2://", 1)
+    if url.startswith("postgresql+psycopg://"):
+        return url.replace("postgresql+psycopg://", "postgresql+psycopg2://", 1)
+    if url.startswith("postgres://"):
+        return url.replace("postgres://", "postgresql+psycopg2://", 1)
     if url.startswith("postgresql://"):
-        return url.replace("postgresql://", "postgresql+asyncpg://", 1)
+        return url.replace("postgresql://", "postgresql+psycopg2://", 1)
     return url
+
+
+def _to_async_url(url: str) -> tuple[str, dict]:
+    """Convert a Postgres URL (including Neon pooled URLs) for asyncpg compatibility."""
+    connect_args: dict = {}
+    if url.startswith("postgresql://"):
+        url = url.replace("postgresql://", "postgresql+asyncpg://", 1)
+    elif url.startswith("postgres://"):
+        url = url.replace("postgres://", "postgresql+asyncpg://", 1)
+    parsed = urlparse(url)
+    if parsed.query:
+        params = dict(parse_qsl(parsed.query))
+        sslmode = params.pop("sslmode", None)
+        params.pop("channel_binding", None)
+        if sslmode and sslmode.lower() in ("require", "verify-ca", "verify-full"):
+            connect_args["ssl"] = "require"
+        url = urlunparse(parsed._replace(query=urlencode(params)))
+    return url, connect_args
 
 
 ENV_DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
@@ -55,7 +73,8 @@ try:
             pool_size=20,
             max_overflow=10,
             pool_pre_ping=True,
-            connect_args={"connect_timeout": 2},
+            pool_recycle=300,
+            connect_args={"connect_timeout": 15},
         )
         with engine.connect():
             pass
@@ -66,13 +85,19 @@ except Exception:
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-# Async PostgreSQL + pgvector engine (postgresql+asyncpg)
-ASYNC_DATABASE_URL = _to_async_url(RAW_DATABASE_URL) if "postgresql" in RAW_DATABASE_URL else DEFAULT_ASYNC_PG_URL
+# Async PostgreSQL + pgvector engine (postgresql+asyncpg, Neon SSL compatible)
+if "postgresql" in RAW_DATABASE_URL or RAW_DATABASE_URL.startswith("postgres://"):
+    ASYNC_DATABASE_URL, _async_connect_args = _to_async_url(RAW_DATABASE_URL)
+else:
+    ASYNC_DATABASE_URL, _async_connect_args = DEFAULT_ASYNC_PG_URL, {}
+
 async_engine = create_async_engine(
     ASYNC_DATABASE_URL,
     pool_size=20,
     max_overflow=10,
     pool_pre_ping=True,
+    pool_recycle=300,
+    connect_args=_async_connect_args,
 )
 
 

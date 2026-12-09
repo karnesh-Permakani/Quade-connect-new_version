@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -42,7 +42,7 @@ import {
   type LearningCourseRecord,
   type AIDrawingInspectionRecord,
 } from '../../lib/api';
-import ProductionPdfViewer from '../../components/ProductionPdfViewer';
+const ProductionPdfViewer = lazy(() => import('../../components/ProductionPdfViewer'));
 import EngineerInternalQCPanel from '../../components/EngineerInternalQCPanel';
 import QC101ChecklistPanel from '../../components/QC101ChecklistPanel';
 

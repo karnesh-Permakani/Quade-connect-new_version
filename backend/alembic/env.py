@@ -23,7 +23,8 @@ target_metadata = Base.metadata
 
 
 def get_database_url() -> str:
-    env_url = os.getenv("DATABASE_URL")
+    # Neon best practice: prefer unpooled direct URL for DDL migrations
+    env_url = os.getenv("DATABASE_URL_UNPOOLED") or os.getenv("DATABASE_URL")
     if env_url:
         return env_url
     cfg_url = config.get_main_option("sqlalchemy.url")
