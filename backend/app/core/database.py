@@ -59,8 +59,8 @@ ENV_DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 RAW_DATABASE_URL = ENV_DATABASE_URL or DEFAULT_ASYNC_PG_URL
 SYNC_DATABASE_URL = _to_sync_url(RAW_DATABASE_URL)
 
-# Primary PostgreSQL sync engine (pool_size=20, max_overflow=10, pool_pre_ping=True)
-# Falls back cleanly to local SQLite in offline dev/test environments when PostgreSQL is unavailable.
+# Primary PostgreSQL sync engine.
+# Use SQLite fallback only during local development and tests.
 try:
     if "postgresql" in SYNC_DATABASE_URL:
         parsed = urlparse(SYNC_DATABASE_URL)
@@ -70,8 +70,8 @@ try:
             raise ConnectionError("PostgreSQL port unreachable")
         engine = create_engine(
             SYNC_DATABASE_URL,
-            pool_size=20,
-            max_overflow=10,
+            pool_size=2,
+            max_overflow=1,
             pool_pre_ping=True,
             pool_recycle=300,
             connect_args={"connect_timeout": 15},
@@ -81,6 +81,8 @@ try:
     else:
         engine = create_engine(SYNC_DATABASE_URL, connect_args={"check_same_thread": False})
 except Exception:
+    if settings.APP_ENV.lower() == "production":
+        raise
     engine = create_engine(DEFAULT_SQLITE_URL, connect_args={"check_same_thread": False})
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -93,8 +95,8 @@ else:
 
 async_engine = create_async_engine(
     ASYNC_DATABASE_URL,
-    pool_size=20,
-    max_overflow=10,
+    pool_size=2,
+    max_overflow=1,
     pool_pre_ping=True,
     pool_recycle=300,
     connect_args=_async_connect_args,
